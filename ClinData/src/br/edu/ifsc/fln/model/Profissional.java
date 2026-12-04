@@ -42,7 +42,7 @@ public class Profissional extends Usuario {
     public String toString() {
         return super.toString() +
                 "\nEspecialidade: " + especialidade +
-                "\nUnidade Clínica: " + unidadeClinica.getIdUnidade() + " - " +
-                unidadeClinica.getNome() + " (" + unidadeClinica.getEstado() + ")";
+                "\nUnidade Clínica: " + (unidadeClinica != null ? (unidadeClinica.getIdUnidade() + " - " +
+                unidadeClinica.getNome() + " (" + unidadeClinica.getEstado() + ")") : "Não informada");
     }
 }

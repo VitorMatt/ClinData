@@ -12,8 +12,8 @@ public class ProfissionalDAO {
 
     public void inserir(Profissional profissional) {
 
-        String sql = "INSERT INTO profissional (nome, data_nascimento, telefone, especialidade, email, senha, cpf, endereco, " +
-                "FK_UNIDADE_CLINICA_id_unidade_clinica) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO PROFISSIONAL (nome, data_nascimento, telefone, especialidade, email, senha, cpf, endereco, " +
+                "id_unidade_clinica) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try(Connection conn = Conexao.getConnection();
             PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -30,6 +30,40 @@ public class ProfissionalDAO {
 
             stmt.executeUpdate();
             System.out.println("Profissional inserido com sucesso!");
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public Profissional buscar(String cpf, String email) {
+
+        return null;
+    }
+
+    public void excluir(String cpf, String email) {
+
+//        Profissional profissional = buscar(cpf, email);
+//
+//        if (profissional == null) {
+//            System.out.println("Profissional não encontrado.");
+//            return;
+//        }
+
+        String sql = "DELETE FROM PROFISSIONAL WHERE id_profissional = ?";
+
+        try (Connection conn = Conexao.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, 12);
+
+            int linhasAfetadas = stmt.executeUpdate();
+
+            if (linhasAfetadas > 0) {
+                System.out.println("Profissional excluído com sucesso!");
+            } else {
+                System.out.println("Nenhum profissional foi excluído.");
+            }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }

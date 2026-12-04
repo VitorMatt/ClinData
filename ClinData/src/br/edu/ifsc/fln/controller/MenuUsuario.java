@@ -117,7 +117,7 @@ public class MenuUsuario {
         switch (opcao) {
 
             case 1:
-                cadastroProfissional.cadastrarProfissional();
+                cadastroProfissional.cadastrarTeste();
                 break;
 
             case 2:
