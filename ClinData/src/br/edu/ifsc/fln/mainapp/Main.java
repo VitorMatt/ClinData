@@ -1,7 +1,13 @@
-
 package br.edu.ifsc.fln.mainapp;
 
-import br.edu.ifsc.fln.controller.*;
+import br.edu.ifsc.fln.controller.CadastroPaciente;
+import br.edu.ifsc.fln.controller.CadastroProfissional;
+import br.edu.ifsc.fln.controller.GerenciadorAgendamento;
+import br.edu.ifsc.fln.controller.GerenciadorConsulta;
+import br.edu.ifsc.fln.controller.GerenciadorProcedimento;
+import br.edu.ifsc.fln.controller.MenuUsuario;
+import br.edu.ifsc.fln.controller.Usuarios;
+import br.edu.ifsc.fln.util.Conexao;
 
 import java.util.Scanner;
 
@@ -13,26 +19,12 @@ public class Main {
 
         Usuarios usuarios = new Usuarios();
 
-        CadastroProfissional cadastroProfissional =
-                new CadastroProfissional(usuarios, read);
+        CadastroProfissional cadastroProfissional = new CadastroProfissional(usuarios, read);
+        CadastroPaciente cadastroPaciente = new CadastroPaciente(usuarios, read);
 
-        CadastroPaciente cadastroPaciente =
-                new CadastroPaciente(usuarios, read);
-
-        GerenciadorAgendamento gerenciadorAgendamento =
-                new GerenciadorAgendamento(usuarios, read);
-
-        GerenciadorConsulta gerenciadorConsulta =
-                new GerenciadorConsulta(
-                        gerenciadorAgendamento,
-                        read
-                );
-
-        GerenciadorProcedimento gerenciadorProcedimento =
-                new GerenciadorProcedimento(
-                        read,
-                        gerenciadorConsulta
-                );
+        GerenciadorAgendamento gerenciadorAgendamento = new GerenciadorAgendamento(usuarios, read);
+        GerenciadorConsulta gerenciadorConsulta = new GerenciadorConsulta(gerenciadorAgendamento, read);
+        GerenciadorProcedimento gerenciadorProcedimento = new GerenciadorProcedimento(read, gerenciadorConsulta);
 
         MenuUsuario menu = new MenuUsuario(
                 usuarios,
@@ -45,6 +37,8 @@ public class Main {
         );
 
         menu.inicializarMenu();
+
+        Conexao.fechar();
         read.close();
     }
 }

@@ -1,20 +1,19 @@
-
 package br.edu.ifsc.fln.controller;
 
 import br.edu.ifsc.fln.model.Paciente;
 import br.edu.ifsc.fln.util.Validator;
+
 import java.util.Scanner;
 
 public class CadastroPaciente {
 
-    private Usuarios usuarios;
-    private Scanner read;
+    private final Usuarios usuarios;
+    private final Scanner read;
 
     public CadastroPaciente(Usuarios usuarios, Scanner read) {
         this.usuarios = usuarios;
         this.read = read;
     }
-
 
     public void cadastrarPaciente() {
 
@@ -35,7 +34,7 @@ public class CadastroPaciente {
         System.out.print("E-mail: ");
         String email = read.nextLine().trim();
 
-        if (Validator.isEmpty(email) || !Validator.isEmail(email)) {
+        if (!Validator.isEmail(email)) {
             System.out.println("Você deve informar um e-mail válido.");
             return;
         }
@@ -52,10 +51,10 @@ public class CadastroPaciente {
 
         paciente.setSenha(senha);
 
-        System.out.print("CPF: ");
+        System.out.print("CPF (só números): ");
         String cpf = read.nextLine().trim();
 
-        if (Validator.isEmpty(cpf) || !Validator.isCpfFormatValid(cpf)) {
+        if (!Validator.isCpfFormatValid(cpf)) {
             System.out.println("O CPF não pode ser vazio ou inválido.");
             return;
         }
@@ -65,8 +64,7 @@ public class CadastroPaciente {
         System.out.print("Telefone: ");
         String telefone = read.nextLine().trim();
 
-        if (Validator.isEmpty(telefone)
-                || !Validator.isTelefoneFormatValid(telefone)) {
+        if (!Validator.isTelefoneFormatValid(telefone)) {
             System.out.println("Informe um telefone válido.");
             return;
         }
@@ -96,42 +94,29 @@ public class CadastroPaciente {
         System.out.print("É preferencial? (S/N): ");
         String resposta = read.nextLine().trim();
 
-        if (!resposta.equalsIgnoreCase("S")
-                && !resposta.equalsIgnoreCase("N")) {
+        if (!resposta.equalsIgnoreCase("S") && !resposta.equalsIgnoreCase("N")) {
             System.out.println("Informe S para sim ou N para não.");
             return;
         }
 
         paciente.setPreferencial(resposta.equalsIgnoreCase("S"));
 
-        if (usuarios.buscarPorEmail(paciente.getEmail()) != null
-                || usuarios.buscarPorCPF(paciente.getCpf()) != null) {
-
-            System.out.println(
-                    "Já existe um usuário com esse e-mail ou CPF!"
-            );
+        if (!usuarios.registrarUsuario(paciente)) {
+            System.out.println("Paciente não cadastrado.");
             return;
         }
 
-        usuarios.registrarUsuario(paciente);
-
         System.out.println("\nPaciente cadastrado com sucesso!\n");
-
         exibirPaciente(paciente);
     }
 
-
     public void exibirPaciente(Paciente paciente) {
-
         System.out.println("\nDADOS DO PACIENTE");
-
-        System.out.println(paciente.toString());
+        System.out.println(paciente);
     }
 
     public void exibirProntuario(Paciente paciente) {
-
-        System.out.println("\nDADOS DO PACIENTE");
-
-        System.out.println(paciente.toString());
+        System.out.println("\nPRONTUÁRIO");
+        System.out.println(paciente);
     }
 }

@@ -1,5 +1,7 @@
 package br.edu.ifsc.fln.model;
 
+import java.util.Objects;
+
 public class Paciente extends Usuario {
 
     private Integer idPaciente;
@@ -7,7 +9,7 @@ public class Paciente extends Usuario {
     private String alergias;
     private String medicamentosEmUso;
     private String observacoes;
-    private Boolean preferencial;
+    private Boolean preferencial = false;
 
     public Paciente() {
     }
@@ -25,6 +27,16 @@ public class Paciente extends Usuario {
         setTelefone(telefone);
         setEmail(email);
         setEndereco(endereco);
+    }
+
+    @Override
+    public Integer getId() {
+        return idPaciente;
+    }
+
+    @Override
+    public String getTipo() {
+        return "Paciente";
     }
 
     public Integer getIdPaciente() {
@@ -76,12 +88,25 @@ public class Paciente extends Usuario {
     }
 
     @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Paciente)) return false;
+        Paciente outro = (Paciente) o;
+        return idPaciente != null && idPaciente.equals(outro.idPaciente);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(idPaciente);
+    }
+
+    @Override
     public String toString() {
         return super.toString() +
-                "\nRelatorio Médico: " + (relatorioMedico != null ? relatorioMedico : " ") +
-                "\nAlergias: " + (alergias != null ? alergias : " ")  +
-                "\nMedicamentos Em Uso: " + (medicamentosEmUso != null ? medicamentosEmUso : " ") +
-                "\nObservacoes: " + (observacoes != null ? observacoes : " ") +
-                "\nPreferencial: " + (preferencial ? "Sim" : "Não");
+                "\nRelatório Médico: " + (relatorioMedico != null ? relatorioMedico : "-") +
+                "\nAlergias: " + (alergias != null ? alergias : "-") +
+                "\nMedicamentos em uso: " + (medicamentosEmUso != null ? medicamentosEmUso : "-") +
+                "\nObservações: " + (observacoes != null ? observacoes : "-") +
+                "\nPreferencial: " + (Boolean.TRUE.equals(preferencial) ? "Sim" : "Não");
     }
 }

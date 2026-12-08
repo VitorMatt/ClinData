@@ -1,29 +1,33 @@
-
 package br.edu.ifsc.fln.controller;
 
-import br.edu.ifsc.fln.model.*;
+import br.edu.ifsc.fln.dao.ConsultaDAO;
+import br.edu.ifsc.fln.dao.ProcedimentoDAO;
+import br.edu.ifsc.fln.model.AgendamentoPagamento;
+import br.edu.ifsc.fln.model.Consulta;
+import br.edu.ifsc.fln.model.Paciente;
+import br.edu.ifsc.fln.model.Profissional;
+import br.edu.ifsc.fln.model.Status;
 import br.edu.ifsc.fln.util.Validator;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
 public class GerenciadorConsulta {
 
-    private final List<Consulta> consultas = new ArrayList<>();
+    private final ConsultaDAO consultaDAO = new ConsultaDAO();
+    private final ProcedimentoDAO procedimentoDAO = new ProcedimentoDAO();
+
     private final GerenciadorAgendamento gerenciadorAgendamento;
-    private final int[] controleId = {1};
     private final Scanner read;
 
-    public GerenciadorConsulta(
-            GerenciadorAgendamento gerenciadorAgendamento,
-            Scanner read) {
+    public GerenciadorConsulta(GerenciadorAgendamento gerenciadorAgendamento, Scanner read) {
         this.gerenciadorAgendamento = gerenciadorAgendamento;
         this.read = read;
     }
 
     public void registrarConsulta(Profissional profissional) {
+
         gerenciadorAgendamento.listarAgendamentosProfissional(profissional);
 
         System.out.print("\nCPF do paciente: ");
@@ -36,40 +40,35 @@ public class GerenciadorConsulta {
 
         AgendamentoPagamento agendamentoEncontrado = null;
 
-        for (AgendamentoPagamento agendamento : gerenciadorAgendamento.getAgendamentos()) {
-            String cpfAgendamento = agendamento.getPaciente().getCpf()
-                    .replaceAll("\\D", "");
+        for (AgendamentoPagamento agendamento : gerenciadorAgendamento.getAgendamentos(profissional)) {
 
-            if (cpfAgendamento.equals(cpf)
-                    && agendamento.getProfissional().equals(profissional)
-                    && (agendamento.getStatus() == Status.PAGO
-                    || agendamento.getStatus() == Status.AGENDADO)) {
+            boolean liberado = agendamento.getStatus() == Status.CONFIRMADO
+                    || (agendamento.getStatus() == Status.AGENDADO && agendamento.isPago());
+
+            if (agendamento.getPaciente().getCpf().equals(cpf) && liberado) {
                 agendamentoEncontrado = agendamento;
                 break;
             }
         }
 
         if (agendamentoEncontrado == null) {
-            System.out.println("Agendamento não encontrado ou ainda não está pago!");
+            System.out.println("Agendamento não encontrado, ainda não pago ou já concluído!");
             return;
         }
 
-        for (Consulta consulta : consultas) {
-            if (consulta.getPaciente().equals(agendamentoEncontrado.getPaciente())
-                    && consulta.getProfissional().equals(profissional)
-                    && consulta.getData().equals(agendamentoEncontrado.getData())
-                    && consulta.getHorario().equals(agendamentoEncontrado.getHorario())) {
-                System.out.println("Já existe uma consulta registrada para esse agendamento!");
-                return;
-            }
+        if (consultaDAO.existe(agendamentoEncontrado.getPaciente(), profissional,
+                agendamentoEncontrado.getData(), agendamentoEncontrado.getHorario())) {
+            System.out.println("Já existe uma consulta registrada para esse agendamento!");
+            return;
         }
 
         Consulta consulta = new Consulta();
-        consulta.setIdConsulta(controleId[0]++);
         consulta.setPaciente(agendamentoEncontrado.getPaciente());
         consulta.setProfissional(profissional);
         consulta.setData(agendamentoEncontrado.getData());
         consulta.setHorario(agendamentoEncontrado.getHorario());
+        consulta.setUnidadeClinica(agendamentoEncontrado.getUnidadeClinica());
+        consulta.setRealizada(false);
 
         System.out.print("Tipo de consulta: ");
         String tipo = read.nextLine().trim();
@@ -92,150 +91,122 @@ public class GerenciadorConsulta {
         long minutos = Long.parseLong(duracao);
 
         if (minutos < 20 || minutos > 50) {
-
             System.out.println("A duração da consulta deve ser entre 20 a 50 min.");
             return;
         }
 
         consulta.setDuracao(Duration.ofMinutes(minutos));
-        consulta.setRealizada(false);
 
-        UnidadesClinicas unidadesClinicas = new UnidadesClinicas();
-        System.out.println("Qual a unidade da consulta?\n" + unidadesClinicas.listarUnidades());
-        System.out.print("Código da unidade: ");
-
-        String entradaUnidade = read.nextLine().trim();
-
-        if (!Validator.isInteger(entradaUnidade)) {
-            System.out.println("Código da unidade inválido!");
-            return;
+        if (consultaDAO.inserir(consulta)) {
+            gerenciadorAgendamento.marcarComoConfirmado(agendamentoEncontrado);
+            System.out.println("\nConsulta registrada com sucesso! Id: " + consulta.getIdConsulta());
         }
-
-        int unidade = Integer.parseInt(entradaUnidade);
-
-        if (unidade <= 0) {
-            System.out.println("Código da unidade inválido!");
-            return;
-        }
-
-        consulta.setUnidadeClinica(unidade);
-        consultas.add(consulta);
-        agendamentoEncontrado.setStatus(Status.AGENDADO);
-
-        System.out.println("\nConsulta registrada com sucesso!");
     }
 
     public void listarConsultasProfissional(Profissional profissional) {
         System.out.println("\n===== MINHAS CONSULTAS =====");
-
-        boolean encontrado = false;
-
-        for (Consulta consulta : consultas) {
-            if (consulta.getProfissional().equals(profissional)) {
-                exibirConsulta(consulta);
-                encontrado = true;
-            }
-        }
-
-        if (!encontrado) {
-            System.out.println("Nenhuma consulta registrada.");
-        }
+        exibirLista(consultaDAO.listarPor(profissional));
     }
 
     public void listarConsultasPaciente(Paciente paciente) {
         System.out.println("\n===== MINHAS CONSULTAS =====");
-
-        boolean encontrado = false;
-
-        for (Consulta consulta : consultas) {
-            if (consulta.getPaciente().equals(paciente)) {
-                exibirConsulta(consulta);
-                encontrado = true;
-            }
-        }
-
-        if (!encontrado) {
-            System.out.println("Nenhuma consulta encontrada.");
-        }
+        exibirLista(consultaDAO.listarPor(paciente));
     }
 
     public void finalizarConsulta(Profissional profissional) {
+
         listarConsultasProfissional(profissional);
 
-        System.out.print("\nID da consulta que deseja finalizar: ");
+        Consulta consulta = pedirConsulta(profissional, "finalizar");
+
+        if (consulta == null) {
+            return;
+        }
+
+        if (consulta.isRealizada()) {
+            System.out.println("Esta consulta já foi finalizada.");
+            return;
+        }
+
+        consulta.setRealizada(true);
+
+        if (consultaDAO.atualizar(consulta)) {
+            gerenciadorAgendamento.concluirAgendamentoDa(consulta);
+            System.out.println("Consulta finalizada com sucesso!");
+        }
+    }
+
+    public void excluirConsulta(Profissional profissional) {
+
+        listarConsultasProfissional(profissional);
+
+        Consulta consulta = pedirConsulta(profissional, "excluir");
+
+        if (consulta == null) {
+            return;
+        }
+
+        int qtdProcedimentos = procedimentoDAO.listarPor(consulta).size();
+
+        System.out.println("\nPaciente: " + consulta.getPaciente().getNome());
+        System.out.println("Data: " + consulta.getData() + " às " + consulta.getHorario());
+
+        if (qtdProcedimentos > 0) {
+            System.out.println("Atenção: os " + qtdProcedimentos + " procedimento(s) desta consulta também serão excluídos.");
+        }
+
+        System.out.print("\nDeseja realmente excluir esta consulta? (S/N): ");
+
+        if (!read.nextLine().trim().equalsIgnoreCase("S")) {
+            System.out.println("Exclusão cancelada.");
+            return;
+        }
+
+        procedimentoDAO.excluirPorConsulta(consulta);
+
+        if (consultaDAO.excluir(consulta.getIdConsulta())) {
+            System.out.println("Consulta excluída com sucesso!");
+        }
+    }
+
+    public List<Consulta> getConsultas(Profissional profissional) {
+        return consultaDAO.listarPor(profissional);
+    }
+
+    private Consulta pedirConsulta(Profissional profissional, String acao) {
+
+        System.out.print("\nID da consulta que deseja " + acao + ": ");
         String entradaId = read.nextLine().trim();
 
         if (!Validator.isInteger(entradaId)) {
             System.out.println("ID inválido!");
+            return null;
+        }
+
+        Consulta consulta = consultaDAO.buscar(Integer.parseInt(entradaId));
+
+        if (consulta == null || !profissional.equals(consulta.getProfissional())) {
+            System.out.println("Consulta não encontrada!");
+            return null;
+        }
+
+        return consulta;
+    }
+
+    private void exibirLista(List<Consulta> consultas) {
+
+        if (consultas.isEmpty()) {
+            System.out.println("Nenhuma consulta encontrada.");
             return;
         }
 
-        int id = Integer.parseInt(entradaId);
-
         for (Consulta consulta : consultas) {
-            if (consulta.getIdConsulta() != null
-                    && consulta.getIdConsulta() == id
-                    && consulta.getProfissional().equals(profissional)
-                    && !consulta.isRealizada()) {
-
-                consulta.setRealizada(true);
-                System.out.println("Consulta finalizada com sucesso!");
-                return;
-            }
+            exibirConsulta(consulta);
         }
-
-        System.out.println("Consulta não encontrada ou já finalizada.");
     }
 
     public void exibirConsulta(Consulta consulta) {
         System.out.println("\n----------------------------");
         System.out.println(consulta);
-    }
-
-    public void excluirConsulta(Profissional profissional) {
-        listarConsultasProfissional(profissional);
-
-        System.out.print("\nID da consulta que deseja excluir: ");
-        String entradaId = read.nextLine().trim();
-
-        if (!Validator.isInteger(entradaId)) {
-            System.out.println("ID inválido!");
-            return;
-        }
-
-        int id = Integer.parseInt(entradaId);
-        Consulta consultaEncontrada = null;
-
-        for (Consulta consulta : consultas) {
-            if (consulta.getIdConsulta() != null
-                    && consulta.getIdConsulta() == id
-                    && consulta.getProfissional().equals(profissional)) {
-                consultaEncontrada = consulta;
-                break;
-            }
-        }
-
-        if (consultaEncontrada == null) {
-            System.out.println("Consulta não encontrada!");
-            return;
-        }
-
-        System.out.println("\nPaciente: " + consultaEncontrada.getPaciente().getNome());
-        System.out.println("Data: " + consultaEncontrada.getData());
-        System.out.println("Horário: " + consultaEncontrada.getHorario());
-
-        System.out.print("\nDeseja realmente excluir esta consulta? (S/N): ");
-        String confirmacao = read.nextLine().trim();
-
-        if (confirmacao.equalsIgnoreCase("S")) {
-            consultas.remove(consultaEncontrada);
-            System.out.println("Consulta excluída com sucesso!");
-        } else {
-            System.out.println("Exclusão cancelada.");
-        }
-    }
-
-    public List<Consulta> getConsultas() {
-        return consultas;
     }
 }

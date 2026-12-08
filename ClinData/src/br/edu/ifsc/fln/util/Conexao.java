@@ -6,23 +6,45 @@ import java.sql.SQLException;
 
 public class Conexao {
 
-//    private static final String HOST = "mysql.railway.internal";
-//    private static final String PORT = "3306";
-//    private static final String DBNAME = "railway";
     private static final String USER = "root";
     private static final String PASSWORD = "RgDzcrnouCPoMpcAUcnwTPFVnuzuTDxZ";
     private static final String URL = "jdbc:mysql://switchback.proxy.rlwy.net:27098/railway";
-//    private static final String URL =
-//            "jdbc:mysql://" +
-//                    HOST + ":" +
-//                    PORT + "/" +
-//                    DBNAME;
+
+    private static Connection conexao;
+    private static long ultimoUso = 0;
+
+    private Conexao() {
+    }
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(
-                URL,
-                USER,
-                PASSWORD
-        );
+
+        boolean ficouParada = System.currentTimeMillis() - ultimoUso > 60_000;
+
+        if (conexao == null
+                || conexao.isClosed()
+                || (ficouParada && !conexao.isValid(3))) {
+            conexao = abrirConexao();
+        }
+
+        ultimoUso = System.currentTimeMillis();
+        return conexao;
+    }
+
+    private static Connection abrirConexao() throws SQLException {
+        try {
+            return DriverManager.getConnection(URL, USER, PASSWORD);
+        } catch (SQLException primeiraFalha) {
+            return DriverManager.getConnection(URL, USER, PASSWORD);
+        }
+    }
+
+    public static void fechar() {
+        try {
+            if (conexao != null && !conexao.isClosed()) {
+                conexao.close();
+            }
+        } catch (SQLException e) {
+            System.out.println("Erro ao fechar a conexão: " + e.getMessage());
+        }
     }
 }

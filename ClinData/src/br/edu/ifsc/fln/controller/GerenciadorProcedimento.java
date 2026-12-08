@@ -1,31 +1,33 @@
-
 package br.edu.ifsc.fln.controller;
 
-import br.edu.ifsc.fln.model.Procedimento;
+import br.edu.ifsc.fln.dao.ProcedimentoDAO;
 import br.edu.ifsc.fln.model.Consulta;
 import br.edu.ifsc.fln.model.Paciente;
+import br.edu.ifsc.fln.model.Procedimento;
 import br.edu.ifsc.fln.model.Profissional;
+import br.edu.ifsc.fln.model.StatusProcedimento;
 import br.edu.ifsc.fln.util.Validator;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
 public class GerenciadorProcedimento {
 
-    private final List<Procedimento> procedimentos = new ArrayList<>();
+    private final ProcedimentoDAO procedimentoDAO = new ProcedimentoDAO();
+
     private final Scanner read;
     private final GerenciadorConsulta gerenciadorConsulta;
-    private int proximoId = 1;
 
-    public GerenciadorProcedimento(
-            Scanner read,
-            GerenciadorConsulta gerenciadorConsulta) {
+    public GerenciadorProcedimento(Scanner read, GerenciadorConsulta gerenciadorConsulta) {
         this.read = read;
         this.gerenciadorConsulta = gerenciadorConsulta;
     }
 
     public void cadastrarProcedimento(Profissional profissional) {
+
         System.out.println("\n===== CADASTRAR PROCEDIMENTO =====");
 
         System.out.print("CPF do paciente: ");
@@ -36,14 +38,10 @@ public class GerenciadorProcedimento {
             return;
         }
 
-        List<Consulta> consultas = gerenciadorConsulta.getConsultas();
         List<Consulta> consultasEncontradas = new ArrayList<>();
 
-        for (Consulta consulta : consultas) {
-            if (consulta.getPaciente() != null
-                    && consulta.getProfissional() != null
-                    && consulta.getPaciente().getCpf().replaceAll("\\D", "").equals(cpf)
-                    && consulta.getProfissional().equals(profissional)) {
+        for (Consulta consulta : gerenciadorConsulta.getConsultas(profissional)) {
+            if (consulta.getPaciente() != null && consulta.getPaciente().getCpf().equals(cpf)) {
                 consultasEncontradas.add(consulta);
             }
         }
@@ -56,12 +54,10 @@ public class GerenciadorProcedimento {
         System.out.println("\nConsultas encontradas:");
 
         for (Consulta consulta : consultasEncontradas) {
-            System.out.println(
-                    "ID: " + consulta.getIdConsulta()
-                            + " | Data: " + consulta.getData()
-                            + " | Horário: " + consulta.getHorario()
-                            + " | Tipo: " + consulta.getTipo()
-            );
+            System.out.println("ID: " + consulta.getIdConsulta()
+                    + " | Data: " + consulta.getData()
+                    + " | Horário: " + consulta.getHorario()
+                    + " | Tipo: " + consulta.getTipo());
         }
 
         System.out.print("\nInforme o ID da consulta: ");
@@ -76,8 +72,7 @@ public class GerenciadorProcedimento {
         Consulta consultaSelecionada = null;
 
         for (Consulta consulta : consultasEncontradas) {
-            if (consulta.getIdConsulta() != null
-                    && consulta.getIdConsulta() == idConsulta) {
+            if (consulta.getIdConsulta() == idConsulta) {
                 consultaSelecionada = consulta;
                 break;
             }
@@ -88,14 +83,11 @@ public class GerenciadorProcedimento {
             return;
         }
 
-        Procedimento procedimento = new Procedimento();
-        procedimento.setIdProcedimento(proximoId);
+        System.out.print("Resumo do procedimento: ");
+        String resumo = read.nextLine().trim();
 
-        System.out.print("Nome do procedimento: ");
-        String nome = read.nextLine().trim();
-
-        if (nome.isEmpty()) {
-            System.out.println("O nome do procedimento não pode ficar vazio!");
+        if (resumo.isEmpty()) {
+            System.out.println("O resumo não pode ficar vazio!");
             return;
         }
 
@@ -107,132 +99,103 @@ public class GerenciadorProcedimento {
             return;
         }
 
-        System.out.print("Orientações: ");
-        String orientacoes = read.nextLine().trim();
+        System.out.print("Recomendações (Enter para deixar em branco): ");
+        String recomendacoes = read.nextLine().trim();
 
-        if (orientacoes.isEmpty()) {
-            System.out.println("As orientações não podem ficar vazias!");
-            return;
-        }
+        System.out.print("Medicamentos (Enter para deixar em branco): ");
+        String medicamentos = read.nextLine().trim();
 
-        procedimento.setNome(nome);
+        Procedimento procedimento = new Procedimento();
+        procedimento.setResumo(resumo);
         procedimento.setDescricao(descricao);
-        procedimento.setOrientacoes(orientacoes);
+        procedimento.setRecomendacoes(recomendacoes.isEmpty() ? null : recomendacoes);
+        procedimento.setMedicamentos(medicamentos.isEmpty() ? null : medicamentos);
+        procedimento.setData(LocalDate.now());
+        procedimento.setHorario(LocalTime.now().withSecond(0).withNano(0));
+        procedimento.setStatus(StatusProcedimento.PENDENTE);
         procedimento.setConsulta(consultaSelecionada);
 
-        procedimentos.add(procedimento);
-        proximoId++;
-
-        System.out.println("\nProcedimento cadastrado com sucesso!");
+        if (procedimentoDAO.inserir(procedimento)) {
+            System.out.println("\nProcedimento cadastrado com sucesso! Id: " + procedimento.getIdProcedimento());
+        }
     }
 
     public void listarProcedimentosProfissional(Profissional profissional) {
         System.out.println("\n===== PROCEDIMENTOS REGISTRADOS =====");
-
-        boolean encontrado = false;
-
-        for (Procedimento procedimento : procedimentos) {
-            if (procedimento.getConsulta() != null
-                    && procedimento.getConsulta().getProfissional() != null
-                    && procedimento.getConsulta().getProfissional().equals(profissional)) {
-                exibirProcedimento(procedimento);
-                encontrado = true;
-            }
-        }
-
-        if (!encontrado) {
-            System.out.println("Nenhum procedimento encontrado.");
-        }
+        exibirLista(procedimentoDAO.listarPor(profissional));
     }
 
     public void listarProcedimentosPaciente(Paciente paciente) {
         System.out.println("\n===== MEUS PROCEDIMENTOS =====");
-
-        boolean encontrado = false;
-
-        for (Procedimento procedimento : procedimentos) {
-            if (procedimento.getConsulta() != null
-                    && procedimento.getConsulta().getPaciente() != null
-                    && procedimento.getConsulta().getPaciente().equals(paciente)) {
-                exibirProcedimento(procedimento);
-                encontrado = true;
-            }
-        }
-
-        if (!encontrado) {
-            System.out.println("Nenhum procedimento encontrado.");
-        }
+        exibirLista(procedimentoDAO.listarPor(paciente));
     }
 
     public void modificarProcedimento(Profissional profissional) {
+
         listarProcedimentosProfissional(profissional);
 
-        System.out.print("\nInforme o ID do procedimento: ");
-        String entradaId = read.nextLine().trim();
-
-        if (!Validator.isInteger(entradaId)) {
-            System.out.println("ID inválido!");
-            return;
-        }
-
-        int id = Integer.parseInt(entradaId);
-        Procedimento procedimento = buscarPorId(id, profissional);
+        Procedimento procedimento = pedirProcedimento(profissional);
 
         if (procedimento == null) {
-            System.out.println("Procedimento não encontrado!");
             return;
         }
 
-        System.out.println("\n1 - Alterar nome");
+        System.out.println("\n1 - Alterar resumo");
         System.out.println("2 - Alterar descrição");
-        System.out.println("3 - Alterar orientações");
+        System.out.println("3 - Alterar recomendações");
+        System.out.println("4 - Alterar medicamentos");
+        System.out.println("5 - Alterar status");
         System.out.print("Escolha uma opção: ");
 
-        String entradaOpcao = read.nextLine().trim();
-
-        if (!Validator.isInteger(entradaOpcao)) {
-            System.out.println("Opção inválida!");
-            return;
-        }
-
-        int opcao = Integer.parseInt(entradaOpcao);
         String novoValor;
 
-        switch (opcao) {
-            case 1:
-                System.out.print("Novo nome: ");
+        switch (read.nextLine().trim()) {
+            case "1":
+                System.out.print("Novo resumo: ");
                 novoValor = read.nextLine().trim();
-
                 if (novoValor.isEmpty()) {
-                    System.out.println("O nome não pode ficar vazio!");
+                    System.out.println("O resumo não pode ficar vazio!");
                     return;
                 }
-
-                procedimento.setNome(novoValor);
+                procedimento.setResumo(novoValor);
                 break;
 
-            case 2:
+            case "2":
                 System.out.print("Nova descrição: ");
                 novoValor = read.nextLine().trim();
-
                 if (novoValor.isEmpty()) {
                     System.out.println("A descrição não pode ficar vazia!");
                     return;
                 }
-
                 procedimento.setDescricao(novoValor);
                 break;
 
-            case 3:
-                System.out.print("Novas orientações: ");
-                novoValor = read.nextLine().trim();
+            case "3":
+                System.out.print("Novas recomendações: ");
+                procedimento.setRecomendacoes(read.nextLine().trim());
+                break;
 
-                if (novoValor.isEmpty()) {
-                    System.out.println("As orientações não podem ficar vazias!");
-                    return;
+            case "4":
+                System.out.print("Novos medicamentos: ");
+                procedimento.setMedicamentos(read.nextLine().trim());
+                break;
+
+            case "5":
+                System.out.println("1 - Pendente\n2 - Em andamento\n3 - Concluído");
+                switch (read.nextLine().trim()) {
+                    case "1":
+                        procedimento.setStatus(StatusProcedimento.PENDENTE);
+                        break;
+                    case "2":
+                        procedimento.setStatus(StatusProcedimento.EM_ANDAMENTO);
+                        break;
+                    case "3":
+                        procedimento.setStatus(StatusProcedimento.CONCLUIDO);
+                        break;
+                    default:
+                        System.out.println("Opção inválida!");
+                        return;
                 }
-
-                procedimento.setOrientacoes(novoValor);
                 break;
 
             default:
@@ -240,63 +203,69 @@ public class GerenciadorProcedimento {
                 return;
         }
 
-        System.out.println("Procedimento atualizado com sucesso!");
+        if (procedimentoDAO.atualizar(procedimento)) {
+            System.out.println("Procedimento atualizado com sucesso!");
+        }
     }
 
     public void excluirProcedimento(Profissional profissional) {
+
         listarProcedimentosProfissional(profissional);
+
+        Procedimento procedimento = pedirProcedimento(profissional);
+
+        if (procedimento == null) {
+            return;
+        }
+
+        System.out.print("Deseja excluir o procedimento " + procedimento.getResumo() + "? (S/N): ");
+
+        if (!read.nextLine().trim().equalsIgnoreCase("S")) {
+            System.out.println("Operação cancelada.");
+            return;
+        }
+
+        if (procedimentoDAO.excluir(procedimento.getIdProcedimento())) {
+            System.out.println("Procedimento excluído com sucesso!");
+        }
+    }
+
+    private Procedimento pedirProcedimento(Profissional profissional) {
 
         System.out.print("\nInforme o ID do procedimento: ");
         String entradaId = read.nextLine().trim();
 
         if (!Validator.isInteger(entradaId)) {
             System.out.println("ID inválido!");
-            return;
+            return null;
         }
 
-        int id = Integer.parseInt(entradaId);
-        Procedimento procedimento = buscarPorId(id, profissional);
+        Procedimento procedimento = procedimentoDAO.buscar(Integer.parseInt(entradaId));
 
-        if (procedimento == null) {
+        if (procedimento == null
+                || procedimento.getConsulta() == null
+                || !profissional.equals(procedimento.getConsulta().getProfissional())) {
             System.out.println("Procedimento não encontrado!");
-            return;
+            return null;
         }
 
-        System.out.print(
-                "Deseja excluir o procedimento "
-                        + procedimento.getNome()
-                        + "? (S/N): "
-        );
-
-        String confirmacao = read.nextLine().trim();
-
-        if (confirmacao.equalsIgnoreCase("S")) {
-            procedimentos.remove(procedimento);
-            System.out.println("Procedimento excluído com sucesso!");
-        } else {
-            System.out.println("Operação cancelada.");
-        }
+        return procedimento;
     }
 
-    private Procedimento buscarPorId(int id, Profissional profissional) {
-        for (Procedimento procedimento : procedimentos) {
-            if (procedimento.getIdProcedimento() != null
-                    && procedimento.getIdProcedimento() == id
-                    && procedimento.getConsulta() != null
-                    && procedimento.getConsulta().getProfissional() != null
-                    && procedimento.getConsulta().getProfissional().equals(profissional)) {
-                return procedimento;
-            }
+    private void exibirLista(List<Procedimento> procedimentos) {
+
+        if (procedimentos.isEmpty()) {
+            System.out.println("Nenhum procedimento encontrado.");
+            return;
         }
 
-        return null;
+        for (Procedimento procedimento : procedimentos) {
+            exibirProcedimento(procedimento);
+        }
     }
 
     public void exibirProcedimento(Procedimento procedimento) {
+        System.out.println("\n----------------------------");
         System.out.println(procedimento);
-    }
-
-    public List<Procedimento> getProcedimentos() {
-        return procedimentos;
     }
 }

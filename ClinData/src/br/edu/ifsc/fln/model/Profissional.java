@@ -1,8 +1,6 @@
 package br.edu.ifsc.fln.model;
 
-import br.edu.ifsc.fln.controller.UnidadesClinicas;
-
-import java.time.LocalDate;
+import java.util.Objects;
 
 public class Profissional extends Usuario {
 
@@ -11,6 +9,16 @@ public class Profissional extends Usuario {
     private UnidadeClinica unidadeClinica;
 
     public Profissional() {
+    }
+
+    @Override
+    public Integer getId() {
+        return idProfissional;
+    }
+
+    @Override
+    public String getTipo() {
+        return "Profissional";
     }
 
     public Integer getIdProfissional() {
@@ -33,16 +41,27 @@ public class Profissional extends Usuario {
         return unidadeClinica;
     }
 
-    public void setUnidadeClinica(int id) {
+    public void setUnidadeClinica(UnidadeClinica unidadeClinica) {
+        this.unidadeClinica = unidadeClinica;
+    }
 
-        this.unidadeClinica = new UnidadesClinicas().getUnidade(id);
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Profissional)) return false;
+        Profissional outro = (Profissional) o;
+        return idProfissional != null && idProfissional.equals(outro.idProfissional);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(idProfissional);
     }
 
     @Override
     public String toString() {
         return super.toString() +
                 "\nEspecialidade: " + especialidade +
-                "\nUnidade Clínica: " + (unidadeClinica != null ? (unidadeClinica.getIdUnidade() + " - " +
-                unidadeClinica.getNome() + " (" + unidadeClinica.getEstado() + ")") : "Não informada");
+                "\nUnidade Clínica: " + (unidadeClinica != null ? unidadeClinica.resumo() : "Não informada");
     }
 }

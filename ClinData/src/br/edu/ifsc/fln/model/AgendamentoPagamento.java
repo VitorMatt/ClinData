@@ -1,17 +1,17 @@
 package br.edu.ifsc.fln.model;
-import br.edu.ifsc.fln.controller.UnidadesClinicas;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Objects;
 
 public class AgendamentoPagamento {
 
     private Integer idAgendamento;
     private LocalTime horario;
     private LocalDate data;
-    private Status status;
+    private Status status = Status.AGENDADO;
     private LocalDateTime dataHoraPagamento;
     private String formaPagamento;
     private Double valor = 50.00;
@@ -63,6 +63,10 @@ public class AgendamentoPagamento {
         this.dataHoraPagamento = dataHoraPagamento;
     }
 
+    public boolean isPago() {
+        return dataHoraPagamento != null;
+    }
+
     public String getFormaPagamento() {
         return formaPagamento;
     }
@@ -83,9 +87,8 @@ public class AgendamentoPagamento {
         return unidadeClinica;
     }
 
-    public void setUnidadeClinica(int id) {
-
-        this.unidadeClinica = new UnidadesClinicas().getUnidade(id);
+    public void setUnidadeClinica(UnidadeClinica unidadeClinica) {
+        this.unidadeClinica = unidadeClinica;
     }
 
     public Paciente getPaciente() {
@@ -104,6 +107,18 @@ public class AgendamentoPagamento {
         this.profissional = profissional;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof AgendamentoPagamento)) return false;
+        AgendamentoPagamento outro = (AgendamentoPagamento) o;
+        return idAgendamento != null && idAgendamento.equals(outro.idAgendamento);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(idAgendamento);
+    }
 
     @Override
     public String toString() {
@@ -112,17 +127,14 @@ public class AgendamentoPagamento {
         DateTimeFormatter formatoDataHora = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
         return "\nId: " + idAgendamento +
-                "\nHorário: " + (horario != null ? horario.format(formatoHora) : "Não informado") +
                 "\nData: " + (data != null ? data.format(formatoData) : "Não informada") +
+                "\nHorário: " + (horario != null ? horario.format(formatoHora) : "Não informado") +
                 "\nStatus: " + status +
-                "\nData e hora do pagamento: " +
-                (dataHoraPagamento != null ? dataHoraPagamento.format(formatoDataHora) : "Não realizado") +
-                "\nForma de pagamento: " + (formaPagamento != null ? formaPagamento : "Não informada") +
-                "\nValor: " + valor +
-                "\nUnidade Clínica: " + (unidadeClinica != null
-                ? unidadeClinica.getIdUnidade() + " - " +
-                unidadeClinica.getNome() + " (" + unidadeClinica.getEstado() + ")"
-                : "Não informada") +
+                "\nValor: R$ " + String.format("%.2f", valor) +
+                "\nPagamento: " + (isPago()
+                ? dataHoraPagamento.format(formatoDataHora) + " (" + formaPagamento + ")"
+                : "Não realizado") +
+                "\nUnidade Clínica: " + (unidadeClinica != null ? unidadeClinica.resumo() : "Não informada") +
                 "\nPaciente: " + (paciente != null ? paciente.getNome() : "Não informado") +
                 "\nProfissional: " + (profissional != null ? profissional.getNome() : "Não informado");
     }

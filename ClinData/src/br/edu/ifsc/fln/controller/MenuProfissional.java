@@ -1,21 +1,20 @@
-
 package br.edu.ifsc.fln.controller;
 
 import br.edu.ifsc.fln.model.Paciente;
 import br.edu.ifsc.fln.model.Profissional;
-import br.edu.ifsc.fln.model.Usuario;
+import br.edu.ifsc.fln.util.Validator;
 
 import java.util.Scanner;
 
 public class MenuProfissional {
 
-    private Profissional profissional;
-    private Scanner read;
-    private Usuarios usuarios;
+    private final Profissional profissional;
+    private final Scanner read;
+    private final Usuarios usuarios;
 
-    private GerenciadorAgendamento gerenciadorAgendamento;
-    private GerenciadorConsulta gerenciadorConsulta;
-    private GerenciadorProcedimento gerenciadorProcedimento;
+    private final GerenciadorAgendamento gerenciadorAgendamento;
+    private final GerenciadorConsulta gerenciadorConsulta;
+    private final GerenciadorProcedimento gerenciadorProcedimento;
 
     public MenuProfissional(
             Profissional profissional,
@@ -56,7 +55,7 @@ public class MenuProfissional {
             System.out.println("0 - Sair");
 
             try {
-                opcao = Integer.parseInt(read.nextLine());
+                opcao = Integer.parseInt(read.nextLine().trim());
             } catch (NumberFormatException e) {
                 opcao = -1;
             }
@@ -68,27 +67,27 @@ public class MenuProfissional {
                     break;
 
                 case 2:
-                    gerenciadorAgendamento
-                            .listarAgendamentosProfissional(profissional);
+                    gerenciadorAgendamento.listarAgendamentosProfissional(profissional);
                     break;
 
                 case 3:
-                    gerenciadorAgendamento
-                            .modificarAgendamentoProfissional(profissional);
+                    gerenciadorAgendamento.modificarAgendamentoProfissional(profissional);
                     break;
 
                 case 4:
-                    gerenciadorAgendamento
-                            .cancelarAgendamentoProfissional(profissional);
+                    gerenciadorAgendamento.cancelarAgendamentoProfissional(profissional);
                     break;
 
                 case 5:
                     System.out.print("Informe o ID do agendamento: ");
-                    int id = read.nextInt();
-                    read.nextLine();
+                    String entradaId = read.nextLine().trim();
 
-                    gerenciadorAgendamento.confirmarAgendamentoProfissional(
-                            id, profissional);
+                    if (Validator.isInteger(entradaId)) {
+                        gerenciadorAgendamento.confirmarAgendamentoProfissional(
+                                Integer.parseInt(entradaId), profissional);
+                    } else {
+                        System.out.println("ID inválido!");
+                    }
                     break;
 
                 case 6:
@@ -96,8 +95,7 @@ public class MenuProfissional {
                     break;
 
                 case 7:
-                    gerenciadorConsulta
-                            .listarConsultasProfissional(profissional);
+                    gerenciadorConsulta.listarConsultasProfissional(profissional);
                     break;
 
                 case 8:
@@ -141,7 +139,7 @@ public class MenuProfissional {
             System.out.println("0 - Voltar");
 
             try {
-                opcao = Integer.parseInt(read.nextLine());
+                opcao = Integer.parseInt(read.nextLine().trim());
             } catch (NumberFormatException e) {
                 opcao = -1;
             }
@@ -149,23 +147,19 @@ public class MenuProfissional {
             switch (opcao) {
 
                 case 1:
-                    gerenciadorProcedimento
-                            .cadastrarProcedimento(profissional);
+                    gerenciadorProcedimento.cadastrarProcedimento(profissional);
                     break;
 
                 case 2:
-                    gerenciadorProcedimento
-                            .listarProcedimentosProfissional(profissional);
+                    gerenciadorProcedimento.listarProcedimentosProfissional(profissional);
                     break;
 
                 case 3:
-                    gerenciadorProcedimento
-                            .modificarProcedimento(profissional);
+                    gerenciadorProcedimento.modificarProcedimento(profissional);
                     break;
 
                 case 4:
-                    gerenciadorProcedimento
-                            .excluirProcedimento(profissional);
+                    gerenciadorProcedimento.excluirProcedimento(profissional);
                     break;
 
                 case 0:
@@ -181,24 +175,18 @@ public class MenuProfissional {
     private void modificarProntuarioPaciente() {
 
         System.out.print("\nInforme o CPF do paciente: ");
-        String cpfPaciente = read.nextLine().trim();
+        Paciente paciente = usuarios.buscarPaciente(read.nextLine().trim());
 
-        Usuario usuario = usuarios.buscarPorCPF(cpfPaciente);
-
-        if (usuario == null) {
-
+        if (paciente == null) {
             System.out.println("Paciente não encontrado!");
             return;
         }
-
-        Paciente paciente = (Paciente) usuario;
 
         int opcao;
 
         do {
 
             System.out.println("\nMODIFICAR PRONTUÁRIO");
-
             System.out.println("Paciente: " + paciente.getNome());
 
             System.out.println("\n1 - Relatório Médico");
@@ -216,76 +204,63 @@ public class MenuProfissional {
                 opcao = -1;
             }
 
+            boolean alterou = true;
+
             switch (opcao) {
 
                 case 1:
-
                     System.out.print("Novo relatório médico: ");
                     paciente.setRelatorioMedico(read.nextLine());
-
-                    System.out.println("Relatório médico atualizado!");
                     break;
 
                 case 2:
-
                     System.out.print("Informe as alergias do paciente: ");
                     paciente.setAlergias(read.nextLine());
-
-                    System.out.println("Alergias atualizadas!");
                     break;
 
                 case 3:
-
                     System.out.print("Informe os medicamentos em uso: ");
                     paciente.setMedicamentosEmUso(read.nextLine());
-
-                    System.out.println("Medicamentos atualizados!");
                     break;
 
                 case 4:
-
                     System.out.print("Informe as observações: ");
                     paciente.setObservacoes(read.nextLine());
-
-                    System.out.println("Observações atualizadas!");
                     break;
 
                 case 5:
-
                     System.out.print("Paciente preferencial? (S/N): ");
                     String resposta = read.nextLine().trim();
 
                     if (resposta.equalsIgnoreCase("S")) {
-
                         paciente.setPreferencial(true);
-                        System.out.println("Paciente definido como preferencial!");
-
                     } else if (resposta.equalsIgnoreCase("N")) {
-
                         paciente.setPreferencial(false);
-                        System.out.println("Paciente não é mais preferencial!");
-
                     } else {
-
                         System.out.println("Resposta inválida!");
+                        alterou = false;
                     }
-
                     break;
 
                 case 0:
                     System.out.println("Voltando ao menu profissional...");
+                    alterou = false;
                     break;
 
                 default:
                     System.out.println("Opção inválida!");
+                    alterou = false;
+            }
+
+            if (alterou && usuarios.atualizarUsuario(paciente)) {
+                System.out.println("Prontuário atualizado!");
             }
 
         } while (opcao != 0);
     }
 
     private void mostrarDados() {
-
         System.out.println("\nMEUS DADOS\n");
-        System.out.println(profissional.toString());
+        System.out.println(profissional);
     }
 }

@@ -1,23 +1,23 @@
-
 package br.edu.ifsc.fln.controller;
 
-import br.edu.ifsc.fln.model.Usuario;
-import br.edu.ifsc.fln.model.Profissional;
 import br.edu.ifsc.fln.model.Paciente;
+import br.edu.ifsc.fln.model.Profissional;
+import br.edu.ifsc.fln.model.Usuario;
+import br.edu.ifsc.fln.util.Validator;
 
 import java.util.Scanner;
 
 public class MenuUsuario {
 
-    private Usuarios usuarios;
-    private Scanner read;
+    private final Usuarios usuarios;
+    private final Scanner read;
 
-    private CadastroProfissional cadastroProfissional;
-    private CadastroPaciente cadastroPaciente;
+    private final CadastroProfissional cadastroProfissional;
+    private final CadastroPaciente cadastroPaciente;
 
-    private GerenciadorAgendamento gerenciadorAgendamento;
-    private GerenciadorConsulta gerenciadorConsulta;
-    private GerenciadorProcedimento gerenciadorProcedimento;
+    private final GerenciadorAgendamento gerenciadorAgendamento;
+    private final GerenciadorConsulta gerenciadorConsulta;
+    private final GerenciadorProcedimento gerenciadorProcedimento;
 
     public MenuUsuario(
             Usuarios usuarios,
@@ -92,7 +92,7 @@ public class MenuUsuario {
         );
 
         try {
-            return Integer.parseInt(read.nextLine());
+            return Integer.parseInt(read.nextLine().trim());
         } catch (NumberFormatException e) {
             return -1;
         }
@@ -100,27 +100,15 @@ public class MenuUsuario {
 
     public void cadastrarUsuario() {
 
-        System.out.println(
-                "\n1 - Profissional\n" +
-                        "2 - Paciente"
-        );
+        System.out.println("\n1 - Profissional\n2 - Paciente");
 
-        int opcao;
+        switch (read.nextLine().trim()) {
 
-        try {
-            opcao = Integer.parseInt(read.nextLine());
-        } catch (NumberFormatException e) {
-            System.out.println("Opção inválida!");
-            return;
-        }
-
-        switch (opcao) {
-
-            case 1:
-                cadastroProfissional.cadastrarTeste();
+            case "1":
+                cadastroProfissional.cadastrarProfissional();
                 break;
 
-            case 2:
+            case "2":
                 cadastroPaciente.cadastrarPaciente();
                 break;
 
@@ -128,7 +116,6 @@ public class MenuUsuario {
                 System.out.println("Opção inválida!");
         }
     }
-
 
     public void entrar() {
 
@@ -142,40 +129,34 @@ public class MenuUsuario {
 
         Usuario usuario = usuarios.buscarPorEmail(email);
 
-        if (usuario == null ||
-                !usuario.getSenha().equals(senha)) {
-
+        if (usuario == null || !usuario.autenticar(email, senha)) {
             System.out.println("E-mail ou senha incorretos!");
             return;
         }
 
-        System.out.println("\nLogin realizado com sucesso!");
+        System.out.println("\nLogin realizado com sucesso! (" + usuario.getTipo() + ")");
 
         if (usuario instanceof Profissional) {
 
-            MenuProfissional menu = new MenuProfissional(
+            new MenuProfissional(
                     (Profissional) usuario,
                     read,
                     usuarios,
                     gerenciadorAgendamento,
                     gerenciadorConsulta,
                     gerenciadorProcedimento
-            );
-
-            menu.inicializarMenu();
+            ).inicializarMenu();
 
         } else if (usuario instanceof Paciente) {
 
-            MenuPaciente menu = new MenuPaciente(
+            new MenuPaciente(
                     (Paciente) usuario,
                     read,
                     gerenciadorAgendamento,
                     gerenciadorConsulta,
                     gerenciadorProcedimento,
                     cadastroPaciente
-            );
-
-            menu.inicializarMenu();
+            ).inicializarMenu();
         }
     }
 
@@ -184,25 +165,16 @@ public class MenuUsuario {
         System.out.println("\n1 - Buscar por e-mail");
         System.out.println("2 - Buscar por CPF");
 
-        int opcao;
+        Usuario usuario;
 
-        try {
-            opcao = Integer.parseInt(read.nextLine());
-        } catch (NumberFormatException e) {
-            System.out.println("Opção inválida!");
-            return;
-        }
+        switch (read.nextLine().trim()) {
 
-        Usuario usuario = null;
-
-        switch (opcao) {
-
-            case 1:
+            case "1":
                 System.out.print("E-mail: ");
                 usuario = usuarios.buscarPorEmail(read.nextLine().trim());
                 break;
 
-            case 2:
+            case "2":
                 System.out.print("CPF: ");
                 usuario = usuarios.buscarPorCPF(read.nextLine().trim());
                 break;
@@ -218,74 +190,79 @@ public class MenuUsuario {
         }
 
         System.out.println("\n===== USUÁRIO ENCONTRADO =====");
+        System.out.println("Tipo: " + usuario.getTipo());
         System.out.println("Nome: " + usuario.getNome());
         System.out.println("E-mail: " + usuario.getEmail());
         System.out.println("CPF: " + usuario.getCpf());
 
         if (usuario instanceof Profissional) {
-
-            Profissional profissional = (Profissional) usuario;
-
-            System.out.println("Tipo: Profissional");
-            System.out.println("Especialidade: " +
-                    profissional.getEspecialidade());
-
-        } else if (usuario instanceof Paciente) {
-
-            System.out.println("Tipo: Paciente");
+            System.out.println("Especialidade: " + ((Profissional) usuario).getEspecialidade());
         }
     }
 
     public void modificarUsuario() {
 
         System.out.print("\nCPF do usuário: ");
-        String cpf = read.nextLine().trim();
-
-        Usuario usuario = usuarios.buscarPorCPF(cpf);
+        Usuario usuario = usuarios.buscarPorCPF(read.nextLine().trim());
 
         if (usuario == null) {
             System.out.println("Usuário não encontrado!");
             return;
         }
 
-        System.out.println("\n1 - Nome");
+        System.out.println("\nModificando " + usuario.getTipo() + ": " + usuario.getNome());
+        System.out.println("1 - Nome");
         System.out.println("2 - E-mail");
         System.out.println("3 - Senha");
         System.out.println("4 - Telefone");
         System.out.println("5 - Endereço");
 
-        int opcao;
-
-        try {
-            opcao = Integer.parseInt(read.nextLine());
-        } catch (NumberFormatException e) {
-            System.out.println("Opção inválida!");
-            return;
-        }
+        String opcao = read.nextLine().trim();
+        String novoValor;
 
         switch (opcao) {
 
-            case 1:
+            case "1":
                 System.out.print("Novo nome: ");
-                usuario.setNome(read.nextLine().trim());
+                novoValor = read.nextLine().trim();
+                if (Validator.isEmpty(novoValor)) {
+                    System.out.println("O nome não pode ser vazio.");
+                    return;
+                }
+                usuario.setNome(novoValor);
                 break;
 
-            case 2:
+            case "2":
                 System.out.print("Novo e-mail: ");
-                usuario.setEmail(read.nextLine().trim());
+                novoValor = read.nextLine().trim();
+                if (!Validator.isEmail(novoValor)) {
+                    System.out.println("E-mail inválido.");
+                    return;
+                }
+                usuario.setEmail(novoValor);
                 break;
 
-            case 3:
+            case "3":
                 System.out.print("Nova senha: ");
-                usuario.setSenha(read.nextLine().trim());
+                novoValor = read.nextLine().trim();
+                if (Validator.isEmpty(novoValor)) {
+                    System.out.println("A senha não pode ser vazia.");
+                    return;
+                }
+                usuario.setSenha(novoValor);
                 break;
 
-            case 4:
+            case "4":
                 System.out.print("Novo telefone: ");
-                usuario.setTelefone(read.nextLine().trim());
+                novoValor = read.nextLine().trim();
+                if (!Validator.isTelefoneFormatValid(novoValor)) {
+                    System.out.println("Telefone inválido.");
+                    return;
+                }
+                usuario.setTelefone(novoValor);
                 break;
 
-            case 5:
+            case "5":
                 System.out.print("Novo endereço: ");
                 usuario.setEndereco(read.nextLine().trim());
                 break;
@@ -295,37 +272,31 @@ public class MenuUsuario {
                 return;
         }
 
-        System.out.println("Usuário atualizado com sucesso!");
+        if (usuarios.atualizarUsuario(usuario)) {
+            System.out.println("Usuário atualizado com sucesso!");
+        }
     }
 
     public void deletarUsuario() {
 
         System.out.print("\nCPF do usuário: ");
-        String cpf = read.nextLine().trim();
-
-        Usuario usuario = usuarios.buscarPorCPF(cpf);
+        Usuario usuario = usuarios.buscarPorCPF(read.nextLine().trim());
 
         if (usuario == null) {
             System.out.println("Usuário não encontrado!");
             return;
         }
 
-        System.out.println(
-                "Deseja realmente excluir " +
-                        usuario.getNome() + "? (S/N)"
-        );
+        System.out.println("Deseja realmente excluir " + usuario.getNome()
+                + " (" + usuario.getTipo() + ")? (S/N)");
 
-        String confirmacao = read.nextLine();
-
-        if (confirmacao.equalsIgnoreCase("S")) {
-
-            usuarios.removerUsuario(cpf);
-
-            System.out.println("Usuário removido com sucesso!");
-
-        } else {
-
+        if (!read.nextLine().trim().equalsIgnoreCase("S")) {
             System.out.println("Exclusão cancelada.");
+            return;
+        }
+
+        if (usuarios.removerUsuario(usuario)) {
+            System.out.println("Usuário removido com sucesso!");
         }
     }
 }

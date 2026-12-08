@@ -1,12 +1,11 @@
 package br.edu.ifsc.fln.model;
+
 import br.edu.ifsc.fln.util.DateFormatter;
-import br.edu.ifsc.fln.util.CpfFormatter;
 import br.edu.ifsc.fln.util.TelefoneFormatter;
 
 import java.time.LocalDate;
 
-
-public class Usuario {
+public abstract class Usuario implements Autenticavel {
 
     private String nome;
     private String email;
@@ -17,6 +16,21 @@ public class Usuario {
     private String endereco;
 
     public Usuario() {
+    }
+
+    public abstract Integer getId();
+
+    public abstract String getTipo();
+
+    @Override
+    public boolean autenticar(String email, String senha) {
+        return this.email != null
+                && this.email.equalsIgnoreCase(email)
+                && autenticar(senha);
+    }
+
+    public boolean autenticar(String senha) {
+        return this.senha != null && this.senha.equals(senha);
     }
 
     public String getNome() {
@@ -32,21 +46,28 @@ public class Usuario {
     }
 
     public String getDataNascimento() {
+        if (dataNascimento == null) {
+            return "Não informada";
+        }
+        return new DateFormatter().exibirData(this.dataNascimento);
+    }
 
-        DateFormatter formatador = new DateFormatter();
-        return formatador.exibirData(this.dataNascimento);
+    public LocalDate getDataNascimentoLocalDate() {
+        return dataNascimento;
     }
 
     public String getTelefone() {
+        if (telefone == null) {
+            return "Não informado";
+        }
+        return new TelefoneFormatter().formatarTelefone(this.telefone);
+    }
 
-        TelefoneFormatter formatador = new TelefoneFormatter();
-        return formatador.formatarTelefone(this.telefone);
+    public String getTelefoneNumeros() {
+        return telefone;
     }
 
     public String getCpf() {
-
-//        CpfFormatter formatador = new CpfFormatter();
-//        return formatador.formatarCpf(this.cpf);
         return this.cpf;
     }
 
@@ -67,19 +88,19 @@ public class Usuario {
     }
 
     public void setDataNascimento(String dataNascimento) {
+        this.dataNascimento = DateFormatter.formatarData(dataNascimento);
+    }
 
-        DateFormatter formatador = new DateFormatter();
-        LocalDate dataFormatada = formatador.formatarData(dataNascimento);
-        this.dataNascimento = dataFormatada;
+    public void setDataNascimento(LocalDate dataNascimento) {
+        this.dataNascimento = dataNascimento;
     }
 
     public void setTelefone(String telefone) {
-        this.telefone = telefone;
+        this.telefone = telefone == null ? null : telefone.replaceAll("\\D", "");
     }
 
     public void setCpf(String cpf) {
-
-        this.cpf = cpf;
+        this.cpf = cpf == null ? null : cpf.replaceAll("\\D", "");
     }
 
     public void setEndereco(String endereco) {
@@ -88,11 +109,13 @@ public class Usuario {
 
     @Override
     public String toString() {
-        return  "\nNome: " + nome +
+        return  "\nTipo: " + getTipo() +
+                "\nId: " + getId() +
+                "\nNome: " + nome +
                 "\nEmail: " + email +
                 "\nData de nascimento: " + getDataNascimento() +
                 "\nTelefone: " + getTelefone() +
                 "\nCPF: " + getCpf() +
-                "\nEndereço: " + endereco;
+                "\nEndereço: " + (endereco != null ? endereco : "Não informado");
     }
 }

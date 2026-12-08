@@ -1,13 +1,12 @@
-
 package br.edu.ifsc.fln.model;
 
-import br.edu.ifsc.fln.controller.UnidadesClinicas;
 import br.edu.ifsc.fln.util.DateFormatter;
 import br.edu.ifsc.fln.util.HorarioFormatter;
 
-import java.time.LocalDate;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Objects;
 
 public class Consulta {
 
@@ -25,16 +24,9 @@ public class Consulta {
     public Consulta() {
     }
 
-    public Consulta(
-            Integer idConsulta,
-            String tipo,
-            LocalDate data,
-            LocalTime horario,
-            Duration duracao,
-            boolean realizada,
-            Paciente paciente,
-            Profissional profissional,
-            UnidadeClinica unidadeClinica) {
+    public Consulta(Integer idConsulta, String tipo, LocalDate data, LocalTime horario,
+                    Duration duracao, boolean realizada, Paciente paciente,
+                    Profissional profissional, UnidadeClinica unidadeClinica) {
 
         this.idConsulta = idConsulta;
         this.tipo = tipo;
@@ -64,10 +56,11 @@ public class Consulta {
     }
 
     public String getData() {
+        return data == null ? "-" : new DateFormatter().exibirData(this.data);
+    }
 
-        DateFormatter formatador = new DateFormatter();
-
-        return formatador.exibirData(this.data);
+    public LocalDate getDataLocalDate() {
+        return data;
     }
 
     public void setData(LocalDate data) {
@@ -75,9 +68,11 @@ public class Consulta {
     }
 
     public String getHorario() {
+        return horario == null ? "-" : new HorarioFormatter().exibirHorario(this.horario);
+    }
 
-        HorarioFormatter formatador = new HorarioFormatter();
-        return formatador.exibirHorario(this.horario);
+    public LocalTime getHorarioLocalTime() {
+        return horario;
     }
 
     public void setHorario(LocalTime horario) {
@@ -116,10 +111,25 @@ public class Consulta {
         this.profissional = profissional;
     }
 
-    public void setUnidadeClinica(int id) { this.unidadeClinica = new UnidadesClinicas().getUnidade(id); }
-
     public UnidadeClinica getUnidadeClinica() {
         return this.unidadeClinica;
+    }
+
+    public void setUnidadeClinica(UnidadeClinica unidadeClinica) {
+        this.unidadeClinica = unidadeClinica;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Consulta)) return false;
+        Consulta outra = (Consulta) o;
+        return idConsulta != null && idConsulta.equals(outra.idConsulta);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(idConsulta);
     }
 
     @Override
@@ -128,11 +138,10 @@ public class Consulta {
                 "\nTipo: " + tipo +
                 "\nData: " + getData() +
                 "\nHorário: " + getHorario() +
-                "\nDuração: " + duracao.toMinutes() +
+                "\nDuração: " + (duracao != null ? duracao.toMinutes() + " min" : "-") +
                 "\nRealizada? " + (realizada ? "Sim" : "Não") +
-                "\nPaciente: " + paciente.getNome() +
-                "\nProfissional: " + profissional.getNome() +
-                "\nUnidade Clínica: " + unidadeClinica.getIdUnidade() + " - " +
-                unidadeClinica.getNome() + " (" + unidadeClinica.getEstado() + ")";
+                "\nPaciente: " + (paciente != null ? paciente.getNome() : "-") +
+                "\nProfissional: " + (profissional != null ? profissional.getNome() : "-") +
+                "\nUnidade Clínica: " + (unidadeClinica != null ? unidadeClinica.resumo() : "-");
     }
 }

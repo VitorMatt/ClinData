@@ -1,71 +1,84 @@
 package br.edu.ifsc.fln.dao;
 
 import br.edu.ifsc.fln.model.Profissional;
-import br.edu.ifsc.fln.util.Conexao;
-import br.edu.ifsc.fln.util.DateFormatter;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 
-public class ProfissionalDAO {
+public class ProfissionalDAO extends UsuarioDAO<Profissional> {
 
-    public void inserir(Profissional profissional) {
+    private final UnidadeClinicaDAO unidadeClinicaDAO = new UnidadeClinicaDAO();
 
-        String sql = "INSERT INTO PROFISSIONAL (nome, data_nascimento, telefone, especialidade, email, senha, cpf, endereco, " +
-                "id_unidade_clinica) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-        try(Connection conn = Conexao.getConnection();
-            PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setString(1, profissional.getNome());
-            stmt.setObject(2, DateFormatter.formatarData(profissional.getDataNascimento()));
-            stmt.setString(3, profissional.getTelefone());
-            stmt.setString(4, profissional.getEspecialidade());
-            stmt.setString(5, profissional.getEmail());
-            stmt.setString(6, profissional.getSenha());
-            stmt.setString(7, profissional.getCpf());
-            stmt.setString(8, profissional.getEndereco());
-            stmt.setInt(9, profissional.getUnidadeClinica().getIdUnidade());
-
-            stmt.executeUpdate();
-            System.out.println("Profissional inserido com sucesso!");
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
+    @Override
+    protected String getTabela() {
+        return "PROFISSIONAL";
     }
 
-    public Profissional buscar(String cpf, String email) {
-
-        return null;
+    @Override
+    protected String getColunaId() {
+        return "id_profissional";
     }
 
-    public void excluir(String cpf, String email) {
+    @Override
+    protected Profissional mapear(ResultSet rs) throws SQLException {
 
-//        Profissional profissional = buscar(cpf, email);
-//
-//        if (profissional == null) {
-//            System.out.println("Profissional não encontrado.");
-//            return;
-//        }
+        Profissional profissional = new Profissional();
 
-        String sql = "DELETE FROM PROFISSIONAL WHERE id_profissional = ?";
+        profissional.setIdProfissional(rs.getInt("id_profissional"));
+        preencherDadosComuns(profissional, rs);
+        profissional.setEspecialidade(rs.getString("especialidade"));
+        profissional.setUnidadeClinica(unidadeClinicaDAO.buscar(rs.getInt("id_unidade_clinica")));
 
-        try (Connection conn = Conexao.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+        return profissional;
+    }
 
-            stmt.setInt(1, 12);
+    @Override
+    public boolean inserir(Profissional profissional) {
 
-            int linhasAfetadas = stmt.executeUpdate();
+        String sql = "INSERT INTO PROFISSIONAL (nome, cpf, data_nascimento, especialidade, email, senha, "
+                + "telefone, endereco, id_unidade_clinica) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-            if (linhasAfetadas > 0) {
-                System.out.println("Profissional excluído com sucesso!");
-            } else {
-                System.out.println("Nenhum profissional foi excluído.");
-            }
+        int id = inserirRetornandoId(sql,
+                profissional.getNome(),
+                profissional.getCpf(),
+                profissional.getDataNascimentoLocalDate(),
+                profissional.getEspecialidade(),
+                profissional.getEmail(),
+                profissional.getSenha(),
+                profissional.getTelefoneNumeros(),
+                profissional.getEndereco(),
+                profissional.getUnidadeClinica().getIdUnidade());
 
-        } catch (SQLException e) {
-            e.printStackTrace();
+        if (id > 0) {
+            profissional.setIdProfissional(id);
+            return true;
         }
+        return false;
+    }
+
+    @Override
+    public boolean atualizar(Profissional profissional) {
+
+        String sql = "UPDATE PROFISSIONAL SET nome = ?, cpf = ?, data_nascimento = ?, especialidade = ?, "
+                + "email = ?, senha = ?, telefone = ?, endereco = ?, id_unidade_clinica = ? "
+                + "WHERE id_profissional = ?";
+
+        return executar(sql,
+                profissional.getNome(),
+                profissional.getCpf(),
+                profissional.getDataNascimentoLocalDate(),
+                profissional.getEspecialidade(),
+                profissional.getEmail(),
+                profissional.getSenha(),
+                profissional.getTelefoneNumeros(),
+                profissional.getEndereco(),
+                profissional.getUnidadeClinica().getIdUnidade(),
+                profissional.getIdProfissional()) > 0;
+    }
+
+    public List<Profissional> listarPorEspecialidade(String especialidade) {
+        return buscarVarios("SELECT * FROM PROFISSIONAL WHERE especialidade LIKE ? ORDER BY nome",
+                "%" + especialidade + "%");
     }
 }

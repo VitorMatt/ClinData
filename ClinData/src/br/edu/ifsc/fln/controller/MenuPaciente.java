@@ -1,18 +1,19 @@
-
 package br.edu.ifsc.fln.controller;
 
 import br.edu.ifsc.fln.model.Paciente;
+import br.edu.ifsc.fln.util.Validator;
+
 import java.util.Scanner;
 
 public class MenuPaciente {
 
-    private Paciente paciente;
-    private Scanner read;
+    private final Paciente paciente;
+    private final Scanner read;
 
-    private CadastroPaciente cadastroPaciente;
-    private GerenciadorAgendamento gerenciadorAgendamento;
-    private GerenciadorConsulta gerenciadorConsulta;
-    private GerenciadorProcedimento gerenciadorProcedimento;
+    private final CadastroPaciente cadastroPaciente;
+    private final GerenciadorAgendamento gerenciadorAgendamento;
+    private final GerenciadorConsulta gerenciadorConsulta;
+    private final GerenciadorProcedimento gerenciadorProcedimento;
 
     public MenuPaciente(
             Paciente paciente,
@@ -51,7 +52,7 @@ public class MenuPaciente {
             System.out.println("0 - Sair");
 
             try {
-                opcao = Integer.parseInt(read.nextLine());
+                opcao = Integer.parseInt(read.nextLine().trim());
             } catch (NumberFormatException e) {
                 opcao = -1;
             }
@@ -67,39 +68,38 @@ public class MenuPaciente {
                     break;
 
                 case 3:
-                    gerenciadorAgendamento
-                            .listarAgendamentosPaciente(paciente);
+                    gerenciadorAgendamento.listarAgendamentosPaciente(paciente);
                     break;
 
                 case 4:
-                    gerenciadorAgendamento
-                            .modificarAgendamentoPaciente(paciente);
+                    gerenciadorAgendamento.modificarAgendamentoPaciente(paciente);
                     break;
 
                 case 5:
-                    gerenciadorAgendamento
-                            .cancelarAgendamento(paciente);
+                    gerenciadorAgendamento.cancelarAgendamento(paciente);
                     break;
 
                 case 6:
-                    gerenciadorConsulta
-                            .listarConsultasPaciente(paciente);
+                    gerenciadorConsulta.listarConsultasPaciente(paciente);
                     break;
 
                 case 7:
-                    gerenciadorProcedimento
-                            .listarProcedimentosPaciente(paciente);
+                    gerenciadorProcedimento.listarProcedimentosPaciente(paciente);
                     break;
 
                 case 8:
                     cadastroPaciente.exibirProntuario(paciente);
                     break;
+
                 case 9:
                     System.out.print("Informe o ID do agendamento: ");
-                    int id = read.nextInt();
-                    read.nextLine();
+                    String entradaId = read.nextLine().trim();
 
-                    gerenciadorAgendamento.realizarPagamento(id, paciente);
+                    if (Validator.isInteger(entradaId)) {
+                        gerenciadorAgendamento.realizarPagamento(Integer.parseInt(entradaId), paciente);
+                    } else {
+                        System.out.println("ID inválido!");
+                    }
                     break;
 
                 case 0:

@@ -1,148 +1,20 @@
 package br.edu.ifsc.fln.controller;
 
-import java.util.Scanner;
-
-import br.edu.ifsc.fln.dao.ProfissionalDAO;
 import br.edu.ifsc.fln.model.Profissional;
+import br.edu.ifsc.fln.model.UnidadeClinica;
 import br.edu.ifsc.fln.util.Validator;
+
+import java.util.Scanner;
 
 public class CadastroProfissional {
 
-    private Usuarios usuarios;
-    private Scanner read;
+    private final Usuarios usuarios;
+    private final Scanner read;
 
     public CadastroProfissional(Usuarios usuarios, Scanner read) {
         this.usuarios = usuarios;
         this.read = read;
     }
-
-    public void excluirTeste() {
-
-        ProfissionalDAO excluir = new ProfissionalDAO();
-
-        excluir.excluir("123", "123");
-    }
-
-    public void cadastrarTeste() {
-
-        Profissional profissional = new Profissional();
-
-        System.out.println("\nCADASTRO DE PROFISSIONAL\n");
-
-        String nome = "Vitor Azevedo";
-
-        if (Validator.isEmpty(nome)) {
-            System.out.println("O nome não pode ser vazio.");
-            return;
-        }
-
-        profissional.setNome(nome);
-
-        String email = "vitor.azevedo@gmail.com";
-
-        if (Validator.isEmpty(email) || !Validator.isEmail(email)) {
-            System.out.println("Você deve informar um e-mail válido.");
-            return;
-        }
-
-        profissional.setEmail(email);
-
-        String senha = "Vitor234";
-
-        if (Validator.isEmpty(senha)) {
-            System.out.println("A senha não pode ser vazia.");
-            return;
-        }
-
-        profissional.setSenha(senha);
-
-        String cpf = "12742908994";
-
-        if (Validator.isEmpty(cpf) || !Validator.isCpfFormatValid(cpf)) {
-            System.out.println("O CPF não pode ser vazio ou inválido.");
-            return;
-        }
-
-        profissional.setCpf(cpf);
-
-        String telefone = "48991355887";
-
-        if (Validator.isEmpty(telefone)
-                || !Validator.isTelefoneFormatValid(telefone)) {
-            System.out.println("Informe um telefone válido.");
-            return;
-        }
-
-        profissional.setTelefone(telefone);
-
-        String dataNascimento = "28/12/2007";
-
-        if (!Validator.isDate(dataNascimento)) {
-            System.out.println(
-                    "Informe uma data válida no formato dd/MM/yyyy."
-            );
-            return;
-        }
-
-        profissional.setDataNascimento(dataNascimento);
-
-        String endereco = "Rua A";
-
-        if (Validator.isEmpty(endereco)) {
-            System.out.println("O endereço não pode ser vazio.");
-            return;
-        }
-
-        profissional.setEndereco(endereco);
-
-        String especialidade = "teste";
-
-        if (Validator.isEmpty(especialidade)) {
-            System.out.println("A especialidade não pode ser vazia.");
-            return;
-        }
-
-        profissional.setEspecialidade(especialidade);
-
-        if (usuarios.buscarPorEmail(profissional.getEmail()) != null
-                || usuarios.buscarPorCPF(profissional.getCpf()) != null) {
-
-            System.out.println(
-                    "Já existe um usuário com esse e-mail ou CPF!"
-            );
-            return;
-        }
-
-        UnidadesClinicas unidadesClinicas = new UnidadesClinicas();
-
-        System.out.println(
-                "\nQual sua unidade de atuação?\n"
-                        + unidadesClinicas.listarUnidades()
-        );
-
-        System.out.println("Informe o código da unidade: ");
-        String entradaUnidade = "5";
-
-        if (!Validator.isInteger(entradaUnidade)) {
-            System.out.println("Informe um código de unidade numérico válido.");
-            return;
-        }
-
-        int codigoUnidade = Integer.parseInt(entradaUnidade);
-
-        profissional.setUnidadeClinica(codigoUnidade);
-
-        ProfissionalDAO insert = new ProfissionalDAO();
-
-        insert.inserir(profissional);
-
-        usuarios.registrarUsuario(profissional);
-
-        System.out.println("\nProfissional cadastrado com sucesso!\n");
-
-        exibirProfissional(profissional);
-    }
-
 
     public void cadastrarProfissional() {
 
@@ -163,7 +35,7 @@ public class CadastroProfissional {
         System.out.print("E-mail: ");
         String email = read.nextLine().trim();
 
-        if (Validator.isEmpty(email) || !Validator.isEmail(email)) {
+        if (!Validator.isEmail(email)) {
             System.out.println("Você deve informar um e-mail válido.");
             return;
         }
@@ -180,10 +52,10 @@ public class CadastroProfissional {
 
         profissional.setSenha(senha);
 
-        System.out.print("CPF: ");
+        System.out.print("CPF (só números): ");
         String cpf = read.nextLine().trim();
 
-        if (Validator.isEmpty(cpf) || !Validator.isCpfFormatValid(cpf)) {
+        if (!Validator.isCpfFormatValid(cpf)) {
             System.out.println("O CPF não pode ser vazio ou inválido.");
             return;
         }
@@ -193,8 +65,7 @@ public class CadastroProfissional {
         System.out.print("Telefone: ");
         String telefone = read.nextLine().trim();
 
-        if (Validator.isEmpty(telefone)
-                || !Validator.isTelefoneFormatValid(telefone)) {
+        if (!Validator.isTelefoneFormatValid(telefone)) {
             System.out.println("Informe um telefone válido.");
             return;
         }
@@ -205,9 +76,7 @@ public class CadastroProfissional {
         String dataNascimento = read.nextLine().trim();
 
         if (!Validator.isDate(dataNascimento)) {
-            System.out.println(
-                    "Informe uma data válida no formato dd/MM/yyyy."
-            );
+            System.out.println("Informe uma data válida no formato dd/MM/yyyy.");
             return;
         }
 
@@ -233,23 +102,10 @@ public class CadastroProfissional {
 
         profissional.setEspecialidade(especialidade);
 
-        if (usuarios.buscarPorEmail(profissional.getEmail()) != null
-                || usuarios.buscarPorCPF(profissional.getCpf()) != null) {
-
-            System.out.println(
-                    "Já existe um usuário com esse e-mail ou CPF!"
-            );
-            return;
-        }
-
         UnidadesClinicas unidadesClinicas = new UnidadesClinicas();
 
-        System.out.println(
-                "\nQual sua unidade de atuação?\n"
-                        + unidadesClinicas.listarUnidades()
-        );
-
-        System.out.println("Informe o código da unidade: ");
+        System.out.println("\nQual sua unidade de atuação?\n" + unidadesClinicas.listarUnidades());
+        System.out.print("Informe o código da unidade: ");
         String entradaUnidade = read.nextLine().trim();
 
         if (!Validator.isInteger(entradaUnidade)) {
@@ -257,24 +113,25 @@ public class CadastroProfissional {
             return;
         }
 
-        int codigoUnidade = Integer.parseInt(entradaUnidade);
+        UnidadeClinica unidade = unidadesClinicas.getUnidade(Integer.parseInt(entradaUnidade));
 
-        profissional.setUnidadeClinica(codigoUnidade);
+        if (unidade == null) {
+            return;
+        }
 
-        ProfissionalDAO insert = new ProfissionalDAO();
+        profissional.setUnidadeClinica(unidade);
 
-        insert.inserir(profissional);
-
-        usuarios.registrarUsuario(profissional);
+        if (!usuarios.registrarUsuario(profissional)) {
+            System.out.println("Profissional não cadastrado.");
+            return;
+        }
 
         System.out.println("\nProfissional cadastrado com sucesso!\n");
-
         exibirProfissional(profissional);
     }
 
     public void exibirProfissional(Profissional profissional) {
-
         System.out.println("\nDADOS DO PROFISSIONAL");
-        System.out.println(profissional.toString());
+        System.out.println(profissional);
     }
 }
