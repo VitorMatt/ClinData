@@ -38,7 +38,6 @@ public class Main {
 
         menu.inicializarMenu();
 
-        Conexao.fechar();
         read.close();
     }
 }
